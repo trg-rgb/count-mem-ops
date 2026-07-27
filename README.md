@@ -1,5 +1,7 @@
 # count-mem-ops
 
+[![build and run](https://github.com/trg-rgb/count-mem-ops/actions/workflows/build.yml/badge.svg)](https://github.com/trg-rgb/count-mem-ops/actions/workflows/build.yml)
+
 An out-of-tree LLVM pass that walks every function in a module, counts the load
 and store instructions, and prints per-function and module totals. Written for
 the New Pass Manager, built and verified against LLVM 18.1.3.
@@ -57,7 +59,10 @@ blindly. Counting the actual `load` and `store` instructions in `test.ll` gives
 18 loads and 14 stores, matching the pass exactly, per function and in total.
 
 Reproduced on two independent machines, Windows/WSL2 and an x86-64 Ubuntu 24.04
-container, both LLVM 18.1.3, with identical output.
+container, both LLVM 18.1.3, with identical output. CI rebuilds the pass on every
+push and asserts that the module total still matches a raw count of the `load`
+and `store` instructions in the IR, so the badge above going green means the code
+actually built and ran, not just that it compiled.
 
 ## Why `-O0`
 

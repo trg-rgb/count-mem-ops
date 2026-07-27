@@ -1,0 +1,37 @@
+name: build and run
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install LLVM 18
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y llvm-18-dev clang-18 cmake
+
+      - name: Build the pass
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+                -DLLVM_DIR="$(llvm-config-18 --cmakedir)"
+          cmake --build build -j"$(nproc)"
+
+      - name: Run the pass on test.c
+        run: |
+          clang-18 -O0 -g0 -emit-llvm -S test.c -o test.ll
+          opt-18 -load-pass-plugin=./build/libCountMemOps.so \
+                 -passes=count-mem-ops -disable-output test.ll | tee out.txt
+
+      - name: Check the counts against the raw IR
+        run: |
+          expect_loads=$(grep -cE '= load ' test.ll)
+          expect_stores=$(grep -cE '^  store ' test.ll)
+          echo "IR ground truth: ${expect_loads} loads, ${expect_stores} stores"
+          grep -q "module total: ${expect_loads} loads, ${expect_stores} stores" out.txt
+          echo "Pass output matches the IR."
